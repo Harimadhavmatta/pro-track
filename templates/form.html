@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="form-container">
+    <h1 class="form-title">New Test</h1>
+    
+    <form action="{{ url_for('submit_test') }}" method="POST" id="testForm">
+        <div class="form-row">
+            <div class="form-label">Test name</div>
+            <input type="text" class="form-input" name="test_name" placeholder="e.g., sbi_clk_5, ibps_po_3" required>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">Aptitude</div>
+            <input type="number" class="form-input" name="aptitude_marks" min="0" max="100" 
+                   oninput="validateMarks(this); updateTotal();" required>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">Aptitude N.A</div>
+            <div class="checkbox-group">
+                {% for topic in topic_options.aptitude %}
+                <div class="checkbox-item">
+                    <input type="checkbox" name="aptitude_not_attempted" value="{{ topic }}" id="apt_{{ loop.index }}">
+                    <label for="apt_{{ loop.index }}">{{ topic }}</label>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">Reasoning</div>
+            <input type="number" class="form-input" name="reasoning_marks" min="0" max="100" 
+                   oninput="validateMarks(this); updateTotal();" required>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">Reasoning N.A</div>
+            <div class="checkbox-group">
+                {% for topic in topic_options.reasoning %}
+                <div class="checkbox-item">
+                    <input type="checkbox" name="reasoning_not_attempted" value="{{ topic }}" id="rea_{{ loop.index }}">
+                    <label for="rea_{{ loop.index }}">{{ topic }}</label>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">English</div>
+            <input type="number" class="form-input" name="english_marks" min="0" max="100" 
+                   oninput="validateMarks(this); updateTotal();" required>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">English N.A</div>
+            <div class="checkbox-group">
+                {% for topic in topic_options.english %}
+                <div class="checkbox-item">
+                    <input type="checkbox" name="english_not_attempted" value="{{ topic }}" id="eng_{{ loop.index }}">
+                    <label for="eng_{{ loop.index }}">{{ topic }}</label>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">Total</div>
+            <input type="number" class="form-input" id="totalMarks" readonly 
+                   style="background: #333; color: #ccc; cursor: not-allowed;">
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">Date</div>
+            <input type="date" class="form-input" name="test_date" id="testDate" required>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-label">Note</div>
+            <textarea class="form-input form-textarea" name="note" placeholder="Add your notes here..."></textarea>
+        </div>
+        
+        <button type="submit" class="submit-btn">Submit</button>
+    </form>
+</div>
+
+<script>
+    // Set current date automatically
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('testDate').value = today;
+    });
+    
+    // Validate marks input (0-100)
+    function validateMarks(input) {
+        let value = parseInt(input.value);
+        
+        if (value < 0) {
+            input.value = 0;
+            showValidationMessage(input, 'Marks cannot be negative');
+        } else if (value > 100) {
+            input.value = 100;
+            showValidationMessage(input, 'Marks cannot exceed 100');
+        }
+        
+        // Remove validation styling after 3 seconds
+        setTimeout(() => {
+            input.style.border = '';
+        }, 3000);
+    }
+    
+    // Show validation message
+    function showValidationMessage(input, message) {
+        input.style.border = '2px solid #ff6b6b';
+        
+        // Create or update tooltip
+        let tooltip = input.parentNode.querySelector('.validation-tooltip');
+        if (!tooltip) {
+            tooltip = document.createElement('div');
+            tooltip.className = 'validation-tooltip';
+            tooltip.style.cssText = `
+                position: absolute;
+                background: #ff6b6b;
+                color: white;
+                padding: 5px 10px;
+                border-radius: 4px;
+                font-size: 12px;
+                top: -30px;
+                left: 0;
+                z-index: 1000;
+                white-space: nowrap;
+            `;
+            input.parentNode.style.position = 'relative';
+            input.parentNode.appendChild(tooltip);
+        }
+        
+        tooltip.textContent = message;
+        tooltip.style.display = 'block';
+        
+        // Hide tooltip after 3 seconds
+        setTimeout(() => {
+            if (tooltip) {
+                tooltip.style.display = 'none';
+            }
+        }, 3000);
+    }
+    
+    // Update total marks automatically
+    function updateTotal() {
+        const aptitude = parseInt(document.querySelector('input[name="aptitude_marks"]').value) || 0;
+        const reasoning = parseInt(document.querySelector('input[name="reasoning_marks"]').value) || 0;
+        const english = parseInt(document.querySelector('input[name="english_marks"]').value) || 0;
+        
+        const total = aptitude + reasoning + english;
+        document.getElementById('totalMarks').value = total;
+    }
+    
+    // Form validation before submit
+    document.getElementById('testForm').addEventListener('submit', function(e) {
+        const aptitudeMarks = parseInt(document.querySelector('input[name="aptitude_marks"]').value);
+        const reasoningMarks = parseInt(document.querySelector('input[name="reasoning_marks"]').value);
+        const englishMarks = parseInt(document.querySelector('input[name="english_marks"]').value);
+        
+        let hasError = false;
+        
+        // Check if any marks exceed 100
+        if (aptitudeMarks > 100 || reasoningMarks > 100 || englishMarks > 100) {
+            alert('Error: Marks for any section cannot exceed 100!');
+            hasError = true;
+        }
+        
+        // Check if any marks are negative
+        if (aptitudeMarks < 0 || reasoningMarks < 0 || englishMarks < 0) {
+            alert('Error: Marks cannot be negative!');
+            hasError = true;
+        }
+        
+        if (hasError) {
+            e.preventDefault();
+            return false;
+        }
+    });
+</script>
+{% endblock %}

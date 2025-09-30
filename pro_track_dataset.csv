@@ -1,0 +1,4 @@
+test_name,aptitude_marks,aptitude_not_attempted,reasoning_marks,reasoning_not_attempted,english_marks,english_not_attempted,total_marks,test_date,note
+Mock Test 1,75,"['Percentages', 'Simplification']",68,['seating arrangement'],82,['reading comprehension'],225,2024-01-15,Good performance overall
+Mock Test 2,65,['Boats and streams'],70,['puzzles'],78,['grammar'],213,2024-01-20,Need to improve English grammar
+

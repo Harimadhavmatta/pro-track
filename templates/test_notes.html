@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .search-container {
+        max-width: 600px;
+        margin: 0 auto 30px;
+    }
+    
+    .search-input {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        padding: 15px 20px;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        background: rgba(255, 255, 255, 0.25);
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+    
+    .search-input::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+    }
+    
+    .no-results {
+        text-align: center;
+        padding: 40px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 18px;
+    }
+</style>
+
+<h1 style="text-align: center; margin-bottom: 30px; font-size: 32px;">Test Wise Notes</h1>
+
+<div class="search-container">
+    <input type="text" 
+           class="search-input" 
+           id="searchInput" 
+           placeholder="Search by test name, marks, or notes..." 
+           onkeyup="filterTests()">
+</div>
+
+<div class="notes-container" id="notesContainer">
+    {% for test in test_data %}
+    <div class="note-card" data-test-name="{{ test.test_name|lower }}" 
+         data-note="{{ test.note|lower }}" 
+         data-date="{{ test.test_date }}"
+         data-aptitude="{{ test.aptitude_marks }}"
+         data-reasoning="{{ test.reasoning_marks }}"
+         data-english="{{ test.english_marks }}"
+         data-total="{{ test.total_marks }}">
+        <div class="note-header">
+            <div class="note-title">{{ test.test_name }}</div>
+            <div class="note-date">{{ test.test_date }}</div>
+        </div>
+        
+        <div class="note-content">
+            <p><strong>Aptitude:</strong> {{ test.aptitude_marks }}/100</p>
+            <p><strong>Reasoning:</strong> {{ test.reasoning_marks }}/100</p>
+            <p><strong>English:</strong> {{ test.english_marks }}/100</p>
+            <p><strong>Total:</strong> {{ test.total_marks }}/300</p>
+        </div>
+        
+        {% if test.note %}
+        <div class="note-content">
+            <strong>Note:</strong> {{ test.note }}
+        </div>
+        {% endif %}
+        
+        <div class="note-topics">
+            {% if test.aptitude_not_attempted %}
+                <strong>Aptitude Not Attempted:</strong>
+                {% for topic in test.aptitude_not_attempted %}
+                <span class="topic-tag">{{ topic }}</span>
+                {% endfor %}
+            {% endif %}
+        </div>
+        
+        <div class="note-topics">
+            {% if test.reasoning_not_attempted %}
+                <strong>Reasoning Not Attempted:</strong>
+                {% for topic in test.reasoning_not_attempted %}
+                <span class="topic-tag">{{ topic }}</span>
+                {% endfor %}
+            {% endif %}
+        </div>
+        
+        <div class="note-topics">
+            {% if test.english_not_attempted %}
+                <strong>English Not Attempted:</strong>
+                {% for topic in test.english_not_attempted %}
+                <span class="topic-tag">{{ topic }}</span>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="no-results" id="noResults" style="display: none;">
+    No tests found matching your search.
+</div>
+
+<div style="text-align: center; margin-top: 30px;">
+    <a href="{{ url_for('home') }}" class="btn btn-primary">Back to Dashboard</a>
+</div>
+
+<script>
+    // Sort tests by date (newest first) on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        sortTestsByDate();
+    });
+    
+    function sortTestsByDate() {
+        const container = document.getElementById('notesContainer');
+        const cards = Array.from(container.getElementsByClassName('note-card'));
+        
+        // Sort by date (newest first)
+        cards.sort(function(a, b) {
+            const dateA = new Date(a.getAttribute('data-date'));
+            const dateB = new Date(b.getAttribute('data-date'));
+            return dateB - dateA; // Descending order (newest first)
+        });
+        
+        // Clear container and re-append sorted cards
+        container.innerHTML = '';
+        cards.forEach(card => container.appendChild(card));
+    }
+    
+    function filterTests() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const cards = document.getElementsByClassName('note-card');
+        let visibleCount = 0;
+        
+        Array.from(cards).forEach(function(card) {
+            const testName = card.getAttribute('data-test-name');
+            const note = card.getAttribute('data-note');
+            const aptitude = card.getAttribute('data-aptitude');
+            const reasoning = card.getAttribute('data-reasoning');
+            const english = card.getAttribute('data-english');
+            const total = card.getAttribute('data-total');
+            
+            // Search in test name, note, and all marks
+            const searchableText = testName + ' ' + note + ' ' + aptitude + ' ' + reasoning + ' ' + english + ' ' + total;
+            
+            if (searchableText.includes(searchTerm)) {
+                card.style.display = 'block';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        
+        // Show "no results" message if nothing found
+        const noResults = document.getElementById('noResults');
+        if (visibleCount === 0) {
+            noResults.style.display = 'block';
+        } else {
+            noResults.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

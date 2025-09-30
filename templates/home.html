@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="chart-container">
+    <div class="metrics-dropdown">
+        <label class="filter-label">Filter by Test Series:</label>
+        <input type="text" class="form-input" id="keywordInput" placeholder="Enter keywords (e.g., sbi_clk, ibps_po) or leave empty for all tests" style="background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.3); color: white; padding: 12px 20px; border-radius: 8px; font-size: 14px; width: 400px;">
+    </div>
+    
+    <h3 style="text-align: center; margin-bottom: 20px; font-size: 20px;">Subject-wise Performance (0-100)</h3>
+    <canvas id="subjectChart"></canvas>
+</div>
+
+<div class="chart-container" style="margin-top: 30px;">
+    <h3 style="text-align: center; margin-bottom: 20px; font-size: 20px;">Total Marks Performance (0-300)</h3>
+    <canvas id="totalChart"></canvas>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+    let subjectChart;
+    let totalChart;
+    
+    async function loadCharts(keyword = 'all') {
+        try {
+            const response = await fetch(`/api/chart_data?keyword=${keyword}`);
+            const data = await response.json();
+            
+            // Destroy existing charts
+            if (subjectChart) {
+                subjectChart.destroy();
+            }
+            if (totalChart) {
+                totalChart.destroy();
+            }
+            
+            // Create Subject-wise Chart (Aptitude, Reasoning, English only)
+            const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+            subjectChart = new Chart(subjectCtx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Aptitude Marks',
+                            data: data.datasets[0].data,
+                            borderColor: 'rgb(255, 99, 132)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                            tension: 0.1
+                        },
+                        {
+                            label: 'Reasoning Marks',
+                            data: data.datasets[1].data,
+                            borderColor: 'rgb(54, 162, 235)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                            tension: 0.1,
+                            borderDash: [5, 5]
+                        },
+                        {
+                            label: 'English Marks',
+                            data: data.datasets[2].data,
+                            borderColor: 'rgb(255, 205, 86)',
+                            backgroundColor: 'rgba(255, 205, 86, 0.2)',
+                            tension: 0.1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.2)'
+                            },
+                            ticks: {
+                                color: 'white'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.2)'
+                            },
+                            ticks: {
+                                color: 'white'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'white'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Create Total Marks Chart
+            const totalCtx = document.getElementById('totalChart').getContext('2d');
+            totalChart = new Chart(totalCtx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Total Marks',
+                            data: data.datasets[3].data,
+                            borderColor: 'rgb(75, 192, 192)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            tension: 0.1,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 300,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.2)'
+                            },
+                            ticks: {
+                                color: 'white',
+                                stepSize: 50
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.2)'
+                            },
+                            ticks: {
+                                color: 'white'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'white'
+                            }
+                        }
+                    }
+                }
+            });
+        } catch (error) {
+            console.error('Error loading charts:', error);
+        }
+    }
+    
+    document.getElementById('keywordInput').addEventListener('input', function() {
+        const keyword = this.value.trim();
+        // Debounce the input to avoid too many API calls
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => {
+            loadCharts(keyword || 'all');
+        }, 300);
+    });
+    
+    // Also trigger on Enter key
+    document.getElementById('keywordInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            const keyword = this.value.trim();
+            loadCharts(keyword || 'all');
+        }
+    });
+    
+    // Load charts on page load
+    loadCharts();
+</script>
+{% endblock %}
